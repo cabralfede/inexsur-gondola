@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>INEXSUR · Auditoría de Góndola</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --accent: #c8f135;
+    --accent2: #f1a935;
+    --danger: #f13535;
+    --text: #f0f0f0;
+    --muted: #888;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- SCREENS ---- */
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ---- HEADER ---- */
+  .header {
+    padding: 20px 20px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .logo span { color: var(--muted); }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+
+  /* ---- BUTTONS ---- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    transition: all 0.15s ease;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f0f; }
+  .btn-primary:hover { background: #d4f54a; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); font-size: 12px; padding: 8px 14px; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-full { width: 100%; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ---- CARD ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* ---- BADGE ---- */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+  .badge-green { background: rgba(200,241,53,0.15); color: var(--accent); }
+  .badge-orange { background: rgba(241,169,53,0.15); color: var(--accent2); }
+  .badge-red { background: rgba(241,53,53,0.15); color: var(--danger); }
+  .badge-gray { background: var(--surface2); color: var(--muted); }
+
+  /* ---- INPUT ---- */
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-group label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .input-group input, .input-group select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 13px 16px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+  .input-group select option { background: #1a1a1a; }
+
+  /* ---- DIVIDER ---- */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* ---- TOAST ---- */
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 20px; border-radius: 30px;
+    font-size: 13px; font-weight: 500; z-index: 9999;
+    transition: transform 0.3s ease; white-space: nowrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.success { border-color: var(--accent); color: var(--accent); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 500;
+    align-items: flex-end; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px 20px 36px; width: 100%;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  /* ====================
+     SCREEN: LANDING
+  ==================== */
+  #screen-landing {
+    align-items: center; justify-content: center;
+    padding: 40px 24px; text-align: center; gap: 0;
+  }
+  .landing-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 0.15em;
+    color: var(--muted); margin-bottom: 32px;
+    text-transform: uppercase;
+  }
+  .landing-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(200,241,53,0.1); border: 1px solid rgba(200,241,53,0.3);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 11px; color: var(--accent); font-weight: 700;
+    letter-spacing: 0.05em; margin-bottom: 24px;
+  }
+  .landing-badge::before { content: '●'; font-size: 8px; }
+  .landing-title {
+    font-size: 36px; font-weight: 700; line-height: 1.1;
+    margin-bottom: 16px; letter-spacing: -0.02em;
+  }
+  .landing-title em { color: var(--accent); font-style: normal; }
+  .landing-desc { font-size: 15px; color: var(--muted); line-height: 1.6; margin-bottom: 40px; max-width: 300px; }
+  .landing-btns { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+  .landing-footnote { font-size: 12px; color: var(--muted); margin-top: 24px; }
+  .landing-footnote a { color: var(--accent); text-decoration: none; }
+
+  /* ====================
+     SCREEN: REGISTER / LOGIN
+  ==================== */
+  #screen-auth {
+    padding: 0;
+  }
+  .auth-inner {
+    flex: 1; display: flex; flex-direction: column;
+    padding: 32px 24px; gap: 20px;
+    max-width: 480px; width: 100%; margin: 0 auto;
+  }
+  .auth-title { font-size: 24px; font-weight: 700; }
+  .auth-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* ====================
+     SCREEN: HOME (usuario)
+  ==================== */
+  #screen-home { padding: 0; }
+  .home-body { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .points-banner {
+    background: linear-gradient(135deg, #1a2600 0%, #1e2e00 100%);
+    border: 1px solid rgba(200,241,53,0.3);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .points-label { font-size: 12px; color: var(--accent); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .points-value { font-family: 'Space Mono', monospace; font-size: 40px; color: var(--accent); font-weight: 700; line-height: 1; }
+  .points-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .points-gs { font-size: 13px; color: var(--accent2); font-weight: 600; margin-top: 8px; }
+
+  .section-title {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px;
+  }
+
+  .local-search {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+    outline: none; width: 100%; transition: border-color 0.15s;
+  }
+  .local-search:focus { border-color: var(--accent); }
+  .local-search::placeholder { color: var(--muted); }
+
+  .locales-list { display: flex; flex-direction: column; gap: 8px; }
+  .local-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .local-card:hover, .local-card:active { border-color: var(--accent); background: var(--surface2); }
+  .local-card.disabled { opacity: 0.5; cursor: not-allowed; }
+  .local-card.disabled:hover { border-color: var(--border); background: var(--surface); }
+  .local-name { font-size: 14px; font-weight: 600; }
+  .local-chain { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .local-cluster { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); }
+  .local-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+  /* ====================
+     SCREEN: UPLOAD
+  ==================== */
+  #screen-upload { padding: 0; }
+  .upload-body { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+
+  .upload-local-name { font-size: 20px; font-weight: 700; }
+  .upload-local-chain { font-size: 13px; color: var(--muted); }
+
+  .photo-zone {
+    background: var(--surface2); border: 2px dashed var(--border);
+    border-radius: var(--radius); min-height: 200px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden;
+  }
+  .photo-zone:hover { border-color: var(--accent); }
+  .photo-zone.has-photo { border-style: solid; border-color: var(--accent); }
+  .photo-zone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .photo-zone-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .photo-icon { font-size: 36px; }
+  .photo-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .sku-grid { display: flex; flex-direction: column; gap: 6px; }
+  .sku-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .sku-item.present { border-color: var(--accent); background: rgba(200,241,53,0.05); }
+  .sku-item.absent { border-color: var(--danger); background: rgba(241,53,53,0.05); }
+  .sku-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 11px; transition: all 0.15s;
+  }
+  .sku-item.present .sku-check { background: var(--accent); border-color: var(--accent); color: #0f0f0f; }
+  .sku-item.absent .sku-check { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .sku-info { flex: 1; min-width: 0; }
+  .sku-name { font-size: 13px; font-weight: 600; }
+  .sku-code { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 2px; }
+  .sku-estado {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .sku-item.present .sku-estado { color: var(--accent); }
+  .sku-item.absent .sku-estado { color: var(--danger); }
+
+  .geo-status {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px;
+  }
+  .geo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .geo-dot.ok { background: var(--accent); }
+  .geo-dot.error { background: var(--danger); }
+  .geo-dot.loading { background: var(--accent2); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ====================
+     SCREEN: ADMIN
+  ==================== */
+  #screen-admin { padding: 0; }
+  .admin-body { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+
+  .admin-tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: var(--radius-sm); padding: 4px; }
+  .admin-tab {
+    flex: 1; padding: 10px; border-radius: 6px;
+    text-align: center; font-size: 12px; font-weight: 600;
+    cursor: pointer; color: var(--muted); transition: all 0.15s;
+  }
+  .admin-tab.active { background: var(--surface); color: var(--text); }
+
+  .admin-tab-content { display: none; flex-direction: column; gap: 12px; }
+  .admin-tab-content.active { display: flex; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 12px; text-align: center;
+  }
+  .stat-num { font-family: 'Space Mono', monospace; font-size: 24px; font-weight: 700; }
+  .stat-num.green { color: var(--accent); }
+  .stat-num.orange { color: var(--accent2); }
+  .stat-num.red { color: var(--danger); }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .submission-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .submission-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .submission-local { font-size: 15px; font-weight: 700; }
+  .submission-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .submission-photo {
+    border-radius: var(--radius-sm); overflow: hidden;
+    background: var(--surface2); height: 180px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--muted);
+  }
+  .submission-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .submission-skus { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sku-tag {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    font-weight: 600;
+  }
+  .sku-tag.present { background: rgba(200,241,53,0.15); color: var(--accent); }
+  .sku-tag.absent { background: rgba(241,53,53,0.15); color: var(--danger); }
+  .submission-actions { display: flex; gap: 8px; }
+  .submission-actions .btn { flex: 1; font-size: 13px; padding: 10px; }
+
+  .quiebre-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .quiebre-sku { font-size: 13px; font-weight: 600; }
+  .quiebre-count { font-family: 'Space Mono', monospace; font-size: 20px; color: var(--danger); }
+
+  .ranking-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .ranking-pos {
+    font-family: 'Space Mono', monospace; font-size: 18px;
+    font-weight: 700; color: var(--muted); width: 28px;
+  }
+  .ranking-pos.gold { color: #ffd700; }
+  .ranking-pos.silver { color: #c0c0c0; }
+  .ranking-pos.bronze { color: #cd7f32; }
+  .ranking-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .ranking-pts { font-family: 'Space Mono', monospace; font-size: 16px; color: var(--accent); }
+
+  .locales-cobertura { display: flex; flex-direction: column; gap: 6px; }
+  .cobertura-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .cobertura-name { font-size: 13px; font-weight: 600; }
+  .cobertura-chain { font-size: 11px; color: var(--muted); }
+  .cobertura-fotos { font-size: 12px; color: var(--muted); }
+
+  /* ---- BOTTOM NAV ---- */
+  .bottom-nav {
+    display: flex; border-top: 1px solid var(--border);
+    background: var(--bg); padding: 8px 0 20px;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 8px; cursor: pointer; color: var(--muted);
+    font-size: 10px; font-weight: 600; letter-spacing: 0.03em;
+    text-transform: uppercase; transition: color 0.15s;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; }
+
+  .scroll-list { max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+
+  /* misc */
+  .text-center { text-align: center; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .flex-row { display: flex; align-items: center; gap: 10px; }
+  .flex-1 { flex: 1; }
+
+  /* upload header */
+  .upload-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px; flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--accent); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ========================
+     SCREEN: LANDING
+======================== -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-logo">INEXSUR S.A.</div>
+  <div class="landing-badge">Auditoría de Góndola</div>
+  <h1 class="landing-title">Controlá tus<br><em>productos</em><br>en el super</h1>
+  <p class="landing-desc">Sacá fotos, reportá quiebres y ganá recompensas por cada visita validada.</p>
+  <div class="landing-btns">
+    <button class="btn btn-primary btn-full" onclick="showScreen('screen-register')">Crear cuenta</button>
+    <button class="btn btn-secondary btn-full" onclick="showScreen('screen-login')">Ya tengo cuenta</button>
+    <button class="btn btn-ghost btn-full" onclick="adminLogin()">Panel Admin →</button>
+  </div>
+  <p class="landing-footnote">Cada foto aprobada = <strong style="color:var(--accent)">500 Gs</strong> en crédito</p>
+</div>
+
+<!-- ========================
+     SCREEN: REGISTER
+======================== -->
+<div id="screen-register" class="screen">
+  <div class="header">
+    <div class="logo">INEXSUR <span>· REGISTRO</span></div>
+    <button class="btn-ghost btn" onclick="showScreen('screen-landing')">← Volver</button>
+  </div>
+  <div class="auth-inner">
+    <div>
+      <div class="auth-title">Crear cuenta</div>
+      <div class="auth-sub">Registrate para empezar a ganar créditos</div>
+    </div>
+    <div class="input-group">
+      <label>Nombre completo</label>
+      <input type="text" id="reg-nombre" placeholder="Ej: Juan Pérez">
+    </div>
+    <div class="input-group">
+      <label>Número de celular</label>
+      <input type="tel" id="reg-tel" placeholder="09X XXX XXX">
+    </div>
+    <div class="input-group">
+      <label>Contraseña</label>
+      <input type="password" id="reg-pass" placeholder="Mínimo 6 caracteres">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="register()" style="margin-top:8px">Crear cuenta</button>
+    <p class="text-center" style="font-size:13px;color:var(--muted)">¿Ya tenés cuenta? <a href="#" onclick="showScreen('screen-login')" style="color:var(--accent);text-decoration:none">Ingresá</a></p>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN: LOGIN
+======================== -->
+<div id="screen-login" class="screen">
+  <div class="header">
+    <div class="logo">INEXSUR <span>· ACCESO</span></div>
+    <button class="btn-ghost btn" onclick="showScreen('screen-landing')">← Volver</button>
+  </div>
+  <div class="auth-inner">
+    <div>
+      <div class="auth-title">Bienvenido</div>
+      <div class="auth-sub">Ingresá con tu celular y contraseña</div>
+    </div>
+    <div class="input-group">
+      <label>Número de celular</label>
+      <input type="tel" id="login-tel" placeholder="09X XXX XXX">
+    </div>
+    <div class="input-group">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="Tu contraseña">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="login()" style="margin-top:8px">Ingresar</button>
+    <p class="text-center" style="font-size:13px;color:var(--muted)">¿No tenés cuenta? <a href="#" onclick="showScreen('screen-register')" style="color:var(--accent);text-decoration:none">Registrate</a></p>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN: HOME (usuario)
+======================== -->
+<div id="screen-home" class="screen">
+  <div class="header">
+    <div class="logo">INEXSUR <span>· GÓNDOLA</span></div>
+    <div class="header-right">
+      <button class="btn-ghost btn" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <div class="home-body">
+
+    <!-- Banner de puntos -->
+    <div class="points-banner">
+      <div>
+        <div class="points-label">Mis puntos</div>
+        <div class="points-value" id="user-points">0</div>
+        <div class="points-gs" id="user-gs">= 0 Gs</div>
+        <div class="points-sub" id="user-nombre-display"></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Hoy</div>
+        <div style="font-family:'Space Mono',monospace;font-size:22px;color:var(--accent2)" id="user-today-count">0</div>
+        <div style="font-size:11px;color:var(--muted)">fotos subidas</div>
+      </div>
+    </div>
+
+    <!-- Búsqueda de locales -->
+    <div>
+      <div class="section-title">Locales disponibles</div>
+      <input type="search" class="local-search" placeholder="🔍 Buscar local..." oninput="filterLocales(this.value)" id="local-search-input">
+    </div>
+
+    <div class="locales-list" id="locales-list"></div>
+
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="homeTab('locales')">
+      <div class="nav-icon">📍</div>
+      <div>Locales</div>
+    </div>
+    <div class="nav-item" onclick="homeTab('historial')">
+      <div class="nav-icon">📋</div>
+      <div>Historial</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal historial usuario -->
+<div class="modal-overlay" id="modal-historial">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Mis envíos</div>
+    <div class="modal-sub">Historial de tus fotos subidas</div>
+    <div id="historial-list" style="display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN: UPLOAD
+======================== -->
+<div id="screen-upload" class="screen">
+  <div class="upload-header">
+    <div class="back-btn" onclick="showScreen('screen-home')">←</div>
+    <div>
+      <div class="upload-local-name" id="upload-local-name">—</div>
+      <div class="upload-local-chain" id="upload-local-chain">—</div>
+    </div>
+  </div>
+  <div class="upload-body">
+
+    <!-- Geo status -->
+    <div class="geo-status" id="geo-status">
+      <div class="geo-dot loading" id="geo-dot"></div>
+      <div id="geo-text">Verificando ubicación...</div>
+    </div>
+
+    <!-- Foto -->
+    <div>
+      <div class="section-title">Foto de la góndola</div>
+      <div class="photo-zone" id="photo-zone" onclick="triggerCamera()">
+        <div class="photo-icon">📷</div>
+        <div class="photo-zone-label">Tocá para sacar foto</div>
+        <input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhoto(this)">
+      </div>
+      <button class="btn btn-ghost btn-full" style="margin-top:8px;font-size:12px" onclick="simulatePhoto()">🧪 Simular foto (modo demo)</button>
+    </div>
+
+    <!-- SKU checklist -->
+    <div>
+      <div class="section-title">Checklist de productos — marcá los que están en góndola</div>
+      <div class="sku-grid" id="sku-grid"></div>
+    </div>
+
+    <!-- Submit -->
+    <button class="btn btn-primary btn-full" id="submit-btn" onclick="submitForm()" disabled>
+      Enviar reporte
+    </button>
+    <div style="font-size:12px;color:var(--muted);text-align:center">
+      Necesitás estar dentro del local y subir una foto
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN: ADMIN LOGIN
+======================== -->
+<div id="screen-admin-login" class="screen">
+  <div class="header">
+    <div class="logo">INEXSUR <span>· ADMIN</span></div>
+    <button class="btn-ghost btn" onclick="showScreen('screen-landing')">← Volver</button>
+  </div>
+  <div class="auth-inner">
+    <div>
+      <div class="auth-title">Panel de Admin</div>
+      <div class="auth-sub">Acceso restringido a INEXSUR</div>
+    </div>
+    <div class="input-group">
+      <label>Contraseña</label>
+      <input type="password" id="admin-pass" placeholder="Contraseña de admin">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="checkAdminPass()" style="margin-top:8px">Ingresar</button>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN: ADMIN
+======================== -->
+<div id="screen-admin" class="screen">
+  <div class="header">
+    <div class="logo">INEXSUR <span>· ADMIN</span></div>
+    <button class="btn-ghost btn" onclick="logout()">Salir</button>
+  </div>
+  <div class="admin-body">
+
+    <!-- Stats del día -->
+    <div>
+      <div class="section-title">Hoy · <span id="admin-fecha">—</span></div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-num green" id="stat-aprobadas">0</div>
+          <div class="stat-label">Aprobadas</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num orange" id="stat-pendientes">0</div>
+          <div class="stat-label">Pendientes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num red" id="stat-rechazadas">0</div>
+          <div class="stat-label">Rechazadas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <div class="admin-tab active" onclick="adminTab('pendientes')">Pendientes</div>
+      <div class="admin-tab" onclick="adminTab('quiebres')">Quiebres</div>
+      <div class="admin-tab" onclick="adminTab('cobertura')">Cobertura</div>
+      <div class="admin-tab" onclick="adminTab('ranking')">Ranking</div>
+    </div>
+
+    <!-- Tab: Pendientes -->
+    <div class="admin-tab-content active" id="tab-pendientes">
+      <div id="pendientes-list" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+
+    <!-- Tab: Quiebres -->
+    <div class="admin-tab-content" id="tab-quiebres">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:4px">SKUs ausentes en fotos aprobadas (hoy)</div>
+      <div id="quiebres-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <!-- Tab: Cobertura -->
+    <div class="admin-tab-content" id="tab-cobertura">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Fotos recibidas hoy por local</div>
+      <div class="locales-cobertura" id="cobertura-list"></div>
+    </div>
+
+    <!-- Tab: Ranking -->
+    <div class="admin-tab-content" id="tab-ranking">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Usuarios ordenados por puntos</div>
+      <div id="ranking-list" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ==================================================
+// DATA
+// ==================================================
+
+const SKUS = [
+  { codigo: '7840192000074', nombre: 'Vinagre Blanco 950ml' },
+  { codigo: '7840192000081', nombre: 'Vinagre Tinto 950ml' },
+  { codigo: '7840192001446', nombre: 'Vinagre Manzana 950ml' },
+  { codigo: '7840192000982', nombre: 'Vinagre Alcohol 950ml' },
+  { codigo: '7840192000385', nombre: 'Vinagre Alcohol 4L' },
+  { codigo: '7840192000111', nombre: 'Vinagre Blanco 450ml' },
+  { codigo: '7840192000128', nombre: 'Vinagre Tinto 450ml' },
+  { codigo: '7840192001712', nombre: 'Vinagre Alcohol 450ml' },
+  { codigo: '7840192001439', nombre: 'Vinagre Manzana 450ml' },
+  { codigo: '7840192001293', nombre: 'Vinagre Blanco 230ml' },
+  { codigo: '7840192001309', nombre: 'Vinagre Tinto 230ml' },
+  { codigo: '7840192001736', nombre: 'Vinagre Manzana 230ml' },
+  { codigo: '7840192000579', nombre: 'Vinagre Blanco 4L' },
+  { codigo: '7840192000586', nombre: 'Vinagre Tinto 4L' },
+  { codigo: '7840292000637', nombre: 'Vinagre Manzana 4L' },
+  { codigo: 'OTROS', nombre: 'Otros productos' },
+];
+
+const LOCALES = [
+  {id:1,nombre:'Barrio Obrero',cadena:'Stock',cluster:'A1'},
+  {id:2,nombre:'Encarnacion',cadena:'Superseis',cluster:'A1'},
+  {id:3,nombre:'Gran Union',cadena:'Superseis',cluster:'A1'},
+  {id:4,nombre:'S6 Encarnacion 2',cadena:'Superseis',cluster:'A1'},
+  {id:5,nombre:'S6 Laurelty',cadena:'Superseis',cluster:'A1'},
+  {id:6,nombre:'S6 San Bernardino',cadena:'Superseis',cluster:'A1'},
+  {id:7,nombre:'S6 Villa Morra',cadena:'Superseis',cluster:'A1'},
+  {id:8,nombre:'S6 Villarrica',cadena:'Superseis',cluster:'A1'},
+  {id:9,nombre:'El Portal',cadena:'Superseis',cluster:'A2'},
+  {id:10,nombre:'Lambare Stock II',cadena:'Stock',cluster:'A2'},
+  {id:11,nombre:'S6 Aregua',cadena:'Superseis',cluster:'A2'},
+  {id:12,nombre:'S6 Villeta',cadena:'Superseis',cluster:'A2'},
+  {id:13,nombre:'Sacramento',cadena:'Stock',cluster:'A2'},
+  {id:14,nombre:'San Lorenzo',cadena:'Stock',cluster:'A2'},
+  {id:15,nombre:'Stock San Lorenzo KM 14',cadena:'Stock',cluster:'A2'},
+  {id:16,nombre:'Superseis Luque',cadena:'Superseis',cluster:'A2'},
+  {id:17,nombre:'CDE',cadena:'Stock',cluster:'A3'},
+  {id:18,nombre:'S6 CDE',cadena:'Superseis',cluster:'A3'},
+  {id:19,nombre:'S6 CDE 3Feb',cadena:'Superseis',cluster:'A3'},
+  {id:20,nombre:'Stock Ciudad Nueva',cadena:'Stock',cluster:'A3'},
+  {id:21,nombre:'Stock Minga Guazu',cadena:'Stock',cluster:'A3'},
+  {id:22,nombre:'Stock Pdte. Franco',cadena:'Stock',cluster:'A3'},
+  {id:23,nombre:'Brasilia',cadena:'Stock',cluster:'B1'},
+  {id:24,nombre:'Doña Berta',cadena:'Stock',cluster:'B1'},
+  {id:25,nombre:'Stock Mariano',cadena:'Stock',cluster:'B1'},
+  {id:26,nombre:'Itaugua',cadena:'Stock',cluster:'B2'},
+  {id:27,nombre:'Lambare Stock',cadena:'Stock',cluster:'B2'},
+  {id:28,nombre:'Mall Excelsior',cadena:'Stock',cluster:'B2'},
+  {id:29,nombre:'Stock Acceso Sur',cadena:'Stock',cluster:'B2'},
+  {id:30,nombre:'Stock Capiata',cadena:'Stock',cluster:'B2'},
+  {id:31,nombre:'Stock Capiata Ruta 1',cadena:'Stock',cluster:'B2'},
+  {id:32,nombre:'Stock Fdo.',cadena:'Stock',cluster:'B2'},
+  {id:33,nombre:'Stock Ita',cadena:'Stock',cluster:'B2'},
+  {id:34,nombre:'Stock Limpio',cadena:'Stock',cluster:'B2'},
+  {id:35,nombre:'Stock Mariano II',cadena:'Stock',cluster:'B2'},
+  {id:36,nombre:'Stock San Antonio',cadena:'Stock',cluster:'B2'},
+  {id:37,nombre:'Terminal',cadena:'Stock',cluster:'B2'},
+  {id:38,nombre:'Villa Elisa',cadena:'Stock',cluster:'B2'},
+  {id:39,nombre:'Caaguazu',cadena:'Stock',cluster:'B3'},
+  {id:40,nombre:'Cnel. Oviedo',cadena:'Stock',cluster:'B3'},
+  {id:41,nombre:'S6 Fdo.',cadena:'Superseis',cluster:'C1'},
+  {id:42,nombre:'PJ Caballero',cadena:'Stock',cluster:'C2'},
+  {id:43,nombre:'Stock Artigas',cadena:'Stock',cluster:'C2'},
+  {id:44,nombre:'Stock Avelino',cadena:'Stock',cluster:'C2'},
+  {id:45,nombre:'Stock Boquerón Ñemby',cadena:'Stock',cluster:'C2'},
+  {id:46,nombre:'Stock Brasilia II',cadena:'Stock',cluster:'C2'},
+  {id:47,nombre:'Stock Britez Borges',cadena:'Stock',cluster:'C2'},
+  {id:48,nombre:'Stock Caacupe',cadena:'Stock',cluster:'C2'},
+  {id:49,nombre:'Stock Caacupe Basilica',cadena:'Stock',cluster:'C2'},
+  {id:50,nombre:'Stock Calle\'i',cadena:'Stock',cluster:'C2'},
+  {id:51,nombre:'Stock CDE-Don Bosco',cadena:'Stock',cluster:'C2'},
+  {id:52,nombre:'Stock Cnel Bogado',cadena:'Stock',cluster:'C2'},
+  {id:53,nombre:'Stock Defensores',cadena:'Stock',cluster:'C2'},
+  {id:54,nombre:'Stock Hernandarias',cadena:'Stock',cluster:'C2'},
+  {id:55,nombre:'Stock J.A.Saldivar',cadena:'Stock',cluster:'C2'},
+  {id:56,nombre:'Stock J.A.Saldivar 2',cadena:'Stock',cluster:'C2'},
+  {id:57,nombre:'Stock Ortiz Guerrero',cadena:'Stock',cluster:'C2'},
+  {id:58,nombre:'Stock Paraguari',cadena:'Stock',cluster:'C2'},
+  {id:59,nombre:'Stock Piquete Cue',cadena:'Stock',cluster:'C2'},
+  {id:60,nombre:'Stock San Ignacio Misiones',cadena:'Stock',cluster:'C2'},
+  {id:61,nombre:'Stock Santani',cadena:'Stock',cluster:'C2'},
+  {id:62,nombre:'Stock SL Centro',cadena:'Stock',cluster:'C2'},
+  {id:63,nombre:'Stock Unicompra',cadena:'Stock',cluster:'C2'},
+  {id:64,nombre:'Stock Villa Hayes',cadena:'Stock',cluster:'C2'},
+  {id:65,nombre:'Stock Ypane',cadena:'Stock',cluster:'C2'},
+  {id:66,nombre:'Itaugua II',cadena:'Stock',cluster:'C3'},
+  {id:67,nombre:'Stock Carapegua I',cadena:'Stock',cluster:'C3'},
+  {id:68,nombre:'Stock Carapegua II',cadena:'Stock',cluster:'C3'},
+  {id:69,nombre:'Stock Cnel Martinez',cadena:'Stock',cluster:'C3'},
+  {id:70,nombre:'Stock Fernando Sur',cadena:'Stock',cluster:'C3'},
+  {id:71,nombre:'Stock Guarambare',cadena:'Stock',cluster:'C3'},
+  {id:72,nombre:'Stock KM8 Acaray',cadena:'Stock',cluster:'C3'},
+  {id:73,nombre:'Stock La Victoria',cadena:'Stock',cluster:'C3'},
+  {id:74,nombre:'Stock Palma Loma',cadena:'Stock',cluster:'C3'},
+  {id:75,nombre:'Denis Roa',cadena:'Superseis',cluster:'H'},
+  {id:76,nombre:'Hiperseis',cadena:'Superseis',cluster:'H'},
+  {id:77,nombre:'La Negrita',cadena:'Superseis',cluster:'H'},
+  {id:78,nombre:'Lambare S6',cadena:'Superseis',cluster:'H'},
+  {id:79,nombre:'Los Laureles',cadena:'Superseis',cluster:'H'},
+  {id:80,nombre:'Mburucuya',cadena:'Superseis',cluster:'H'},
+  {id:81,nombre:'Mundimark',cadena:'Superseis',cluster:'H'},
+  {id:82,nombre:'S6 Caacupe',cadena:'Superseis',cluster:'H'},
+  {id:83,nombre:'S6 Camba Kua',cadena:'Superseis',cluster:'H'},
+  {id:84,nombre:'S6 Club Sirio',cadena:'Superseis',cluster:'H'},
+  {id:85,nombre:'S6 España',cadena:'Superseis',cluster:'H'},
+  {id:86,nombre:'S6 Japón',cadena:'Superseis',cluster:'H'},
+  {id:87,nombre:'S6 Madero',cadena:'Superseis',cluster:'H'},
+  {id:88,nombre:'S6 Ñemby',cadena:'Superseis',cluster:'H'},
+  {id:89,nombre:'S6 Paseo Galeria',cadena:'Superseis',cluster:'H'},
+  {id:90,nombre:'San Lorenzo S6',cadena:'Superseis',cluster:'H'},
+  {id:91,nombre:'Total',cadena:'Superseis',cluster:'H'},
+  {id:92,nombre:'Delimarket',cadena:'Stock',cluster:'H1'},
+];
+
+const ADMIN_PASS = 'inexsur2024';
+
+// ==================================================
+// STATE
+// ==================================================
+let state = {
+  currentUser: null,
+  isAdmin: false,
+  users: [],          // {id, nombre, tel, pass, puntos}
+  submissions: [],    // {id, userId, localId, photoData, skus, timestamp, status, geoOk}
+  skuState: {},       // para el form actual
+  photoData: null,
+  geoOk: false,
+  currentLocal: null,
+  currentTab: 'locales',
+  adminTab: 'pendientes',
+};
+
+// ==================================================
+// UTILS
+// ==================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = type ? `show ${type}` : 'show';
+  setTimeout(() => el.className = '', 2800);
+}
+
+function todayStr() {
+  return new Date().toLocaleDateString('es-PY');
+}
+
+function timeStr(ts) {
+  return new Date(ts).toLocaleTimeString('es-PY', {hour:'2-digit',minute:'2-digit'});
+}
+
+function dateTimeStr(ts) {
+  return new Date(ts).toLocaleString('es-PY', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+
+function localName(id) {
+  const l = LOCALES.find(x => x.id === id);
+  return l ? l.nombre : '—';
+}
+
+function getUserById(id) {
+  return state.users.find(u => u.id === id);
+}
+
+// ==================================================
+// AUTH
+// ==================================================
+function register() {
+  const nombre = document.getElementById('reg-nombre').value.trim();
+  const tel = document.getElementById('reg-tel').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  if (!nombre || !tel || !pass) { toast('Completá todos los campos', 'error'); return; }
+  if (pass.length < 6) { toast('La contraseña debe tener al menos 6 caracteres', 'error'); return; }
+  if (state.users.find(u => u.tel === tel)) { toast('Ese número ya está registrado', 'error'); return; }
+  const user = { id: Date.now(), nombre, tel, pass, puntos: 0 };
+  state.users.push(user);
+  state.currentUser = user;
+  toast('¡Cuenta creada!', 'success');
+  goHome();
+}
+
+function login() {
+  const tel = document.getElementById('login-tel').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const user = state.users.find(u => u.tel === tel && u.pass === pass);
+  if (!user) { toast('Número o contraseña incorrectos', 'error'); return; }
+  state.currentUser = user;
+  goHome();
+}
+
+function adminLogin() {
+  showScreen('screen-admin-login');
+}
+
+function checkAdminPass() {
+  const pass = document.getElementById('admin-pass').value;
+  if (pass === ADMIN_PASS) {
+    state.isAdmin = true;
+    goAdmin();
+  } else {
+    toast('Contraseña incorrecta', 'error');
+  }
+}
+
+function logout() {
+  state.currentUser = null;
+  state.isAdmin = false;
+  showScreen('screen-landing');
+}
+
+// ==================================================
+// HOME
+// ==================================================
+function goHome() {
+  renderLocales();
+  updatePointsBanner();
+  showScreen('screen-home');
+}
+
+function homeTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll('.nav-item').forEach((el,i) => {
+    el.classList.toggle('active', (i===0 && tab==='locales') || (i===1 && tab==='historial'));
+  });
+  if (tab === 'historial') {
+    renderHistorial();
+    document.getElementById('modal-historial').classList.add('active');
+  }
+}
+
+function updatePointsBanner() {
+  const u = state.currentUser;
+  if (!u) return;
+  document.getElementById('user-points').textContent = u.puntos;
+  document.getElementById('user-gs').textContent = `= ${(u.puntos * 500).toLocaleString('es-PY')} Gs`;
+  document.getElementById('user-nombre-display').textContent = u.nombre;
+
+  const today = todayStr();
+  const todayCount = state.submissions.filter(s => s.userId === u.id && new Date(s.timestamp).toLocaleDateString('es-PY') === today).length;
+  document.getElementById('user-today-count').textContent = todayCount;
+}
+
+function getLocalStatus(localId) {
+  const today = todayStr();
+  const todaySubs = state.submissions.filter(s =>
+    s.localId === localId &&
+    new Date(s.timestamp).toLocaleDateString('es-PY') === today &&
+    s.status !== 'rechazado'
+  ).sort((a,b) => b.timestamp - a.timestamp);
+
+  if (todaySubs.length >= 2) return { code: 'full', label: '2/2 fotos', last: todaySubs[0] };
+  if (todaySubs.length === 1) {
+    const diff = Date.now() - todaySubs[0].timestamp;
+    const horasRestantes = 6 - diff / 3600000;
+    if (horasRestantes > 0) return { code: 'wait', label: `Esperar ${horasRestantes.toFixed(1)}h`, last: todaySubs[0] };
+    return { code: 'open', label: '1/2 · disponible', last: todaySubs[0] };
+  }
+  return { code: 'open', label: 'Sin fotos hoy', last: null };
+}
+
+function renderLocales(filter='') {
+  const list = document.getElementById('locales-list');
+  const filtered = LOCALES.filter(l =>
+    l.nombre.toLowerCase().includes(filter.toLowerCase()) ||
+    l.cadena.toLowerCase().includes(filter.toLowerCase()) ||
+    l.cluster.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  list.innerHTML = filtered.map(local => {
+    const status = getLocalStatus(local.id);
+    const disabled = status.code === 'full' || status.code === 'wait';
+
+    let badgeHtml = '';
+    if (status.code === 'full') badgeHtml = `<span class="badge badge-gray">Completo</span>`;
+    else if (status.code === 'wait') badgeHtml = `<span class="badge badge-orange">${status.label}</span>`;
+    else if (status.last) badgeHtml = `<span class="badge badge-green">1/2</span>`;
+    else badgeHtml = `<span class="badge badge-gray">0/2</span>`;
+
+    return `<div class="local-card ${disabled ? 'disabled' : ''}" onclick="${disabled ? '' : `openUpload(${local.id})`}">
+      <div>
+        <div class="local-name">${local.nombre}</div>
+        <div class="local-chain">${local.cadena}</div>
+        <div class="local-cluster">Cluster ${local.cluster}</div>
+      </div>
+      <div class="local-status">
+        ${badgeHtml}
+        ${status.last ? `<div style="font-size:10px;color:var(--muted);margin-top:4px">${timeStr(status.last.timestamp)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterLocales(val) {
+  renderLocales(val);
+}
+
+function renderHistorial() {
+  const u = state.currentUser;
+  const subs = state.submissions.filter(s => s.userId === u.id).sort((a,b) => b.timestamp - a.timestamp);
+  const list = document.getElementById('historial-list');
+  if (subs.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div>Todavía no subiste ninguna foto</div>`;
+    return;
+  }
+  list.innerHTML = subs.map(s => {
+    const local = LOCALES.find(l => l.id === s.localId);
+    const statusBadge = s.status === 'aprobado' ? 'badge-green' :
+                        s.status === 'rechazado' ? 'badge-red' : 'badge-orange';
+    const statusLabel = s.status === 'aprobado' ? '✓ Aprobado' :
+                        s.status === 'rechazado' ? '✗ Rechazado' : '⏳ Pendiente';
+    const puntosMsg = s.status === 'aprobado' ? '+1 pt' : s.status === 'rechazado' ? '-1 pt' : '';
+    return `<div class="card" style="gap:8px;display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700;font-size:14px">${local ? local.nombre : '—'}</div>
+        <span class="badge ${statusBadge}">${statusLabel} ${puntosMsg ? `· ${puntosMsg}` : ''}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted)">${dateTimeStr(s.timestamp)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ==================================================
+// UPLOAD
+// ==================================================
+function openUpload(localId) {
+  const local = LOCALES.find(l => l.id === localId);
+  state.currentLocal = local;
+  state.skuState = {};
+  state.photoData = null;
+  state.geoOk = false;
+
+  document.getElementById('upload-local-name').textContent = local.nombre;
+  document.getElementById('upload-local-chain').textContent = `${local.cadena} · Cluster ${local.cluster}`;
+
+  // Reset photo zone
+  const pz = document.getElementById('photo-zone');
+  pz.innerHTML = `<div class="photo-icon">📷</div><div class="photo-zone-label">Tocá para sacar foto</div><input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhoto(this)">`;
+  pz.classList.remove('has-photo');
+
+  renderSkuGrid();
+  updateSubmitBtn();
+  startGeo();
+  showScreen('screen-upload');
+}
+
+function triggerCamera() {
+  document.getElementById('photo-input').click();
+}
+
+function simulatePhoto() {
+  // Genera un canvas con una imagen de demo
+  const canvas = document.createElement('canvas');
+  canvas.width = 400; canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,400,300);
+  grad.addColorStop(0, '#1a2600'); grad.addColorStop(1, '#0f1a00');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,400,300);
+  ctx.fillStyle = '#c8f135'; ctx.font = 'bold 18px monospace';
+  ctx.fillText('FOTO SIMULADA · MODO DEMO', 40, 130);
+  ctx.fillStyle = '#888'; ctx.font = '13px monospace';
+  ctx.fillText(state.currentLocal ? state.currentLocal.nombre : '', 40, 160);
+  ctx.fillText(new Date().toLocaleString('es-PY'), 40, 185);
+  state.photoData = canvas.toDataURL('image/jpeg', 0.8);
+  const pz = document.getElementById('photo-zone');
+  pz.classList.add('has-photo');
+  pz.innerHTML = `<img src="${state.photoData}" alt="foto demo"><input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhoto(this)">`;
+  toast('Foto simulada cargada', 'success');
+  updateSubmitBtn();
+}
+
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    state.photoData = e.target.result;
+    const pz = document.getElementById('photo-zone');
+    pz.classList.add('has-photo');
+    pz.innerHTML = `<img src="${state.photoData}" alt="foto"><input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhoto(this)">`;
+    updateSubmitBtn();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderSkuGrid() {
+  const grid = document.getElementById('sku-grid');
+  grid.innerHTML = SKUS.map((sku, i) => {
+    const st = state.skuState[sku.codigo];
+    const cls = st === 'present' ? 'present' : st === 'absent' ? 'absent' : '';
+    const check = st === 'present' ? '✓' : st === 'absent' ? '✗' : '';
+    const label = st === 'present' ? 'En góndola' : st === 'absent' ? 'Quiebre' : '';
+    return `<div class="sku-item ${cls}" onclick="toggleSku('${sku.codigo}')">
+      <div class="sku-check">${check}</div>
+      <div class="sku-info">
+        <div class="sku-name">${sku.nombre}</div>
+        <div class="sku-code">${sku.codigo !== 'OTROS' ? sku.codigo : ''}</div>
+      </div>
+      <div class="sku-estado">${label}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSku(codigo) {
+  const cur = state.skuState[codigo];
+  if (!cur) state.skuState[codigo] = 'present';
+  else if (cur === 'present') state.skuState[codigo] = 'absent';
+  else delete state.skuState[codigo];
+  renderSkuGrid();
+  updateSubmitBtn();
+}
+
+function updateSubmitBtn() {
+  const hasPhoto = !!state.photoData;
+  const hasGeo = state.geoOk;
+  const markedCount = Object.keys(state.skuState).length;
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = !(hasPhoto && hasGeo && markedCount > 0);
+}
+
+function startGeo() {
+  const dot = document.getElementById('geo-dot');
+  const text = document.getElementById('geo-text');
+  dot.className = 'geo-dot loading';
+  text.textContent = 'Verificando ubicación...';
+
+  // Fallback demo siempre activo tras 1.2s por si el GPS no responde
+  const demoFallback = setTimeout(() => {
+    if (!state.geoOk) {
+      state.geoOk = true;
+      dot.className = 'geo-dot ok';
+      text.textContent = '📍 Ubicación simulada · Modo demo';
+      updateSubmitBtn();
+    }
+  }, 1200);
+
+  if (!navigator.geolocation) return;
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      clearTimeout(demoFallback);
+      state.geoOk = true;
+      dot.className = 'geo-dot ok';
+      text.textContent = `📍 ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} · Verificado`;
+      updateSubmitBtn();
+    },
+    () => { /* el fallback ya lo maneja demoFallback */ },
+    { timeout: 3000 }
+  );
+}
+
+function submitForm() {
+  if (!state.photoData || !state.geoOk) return;
+  const markedCount = Object.keys(state.skuState).length;
+  if (markedCount === 0) { toast('Marcá al menos un producto', 'error'); return; }
+
+  const sub = {
+    id: Date.now(),
+    userId: state.currentUser.id,
+    localId: state.currentLocal.id,
+    photoData: state.photoData,
+    skus: { ...state.skuState },
+    timestamp: Date.now(),
+    status: 'pendiente',
+    geoOk: state.geoOk,
+  };
+
+  state.submissions.push(sub);
+  toast('¡Foto enviada! Esperá la validación', 'success');
+  showScreen('screen-home');
+  renderLocales();
+  updatePointsBanner();
+}
+
+// ==================================================
+// ADMIN
+// ==================================================
+function goAdmin() {
+  renderAdminStats();
+  renderPendientes();
+  renderQuiebres();
+  renderCobertura();
+  renderRanking();
+  const now = new Date();
+  document.getElementById('admin-fecha').textContent = now.toLocaleDateString('es-PY', {day:'2-digit',month:'2-digit',year:'numeric'});
+  showScreen('screen-admin');
+}
+
+function adminTab(tab) {
+  state.adminTab = tab;
+  document.querySelectorAll('.admin-tab').forEach((el, i) => {
+    const tabs = ['pendientes','quiebres','cobertura','ranking'];
+    el.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+}
+
+function renderAdminStats() {
+  const today = todayStr();
+  const todaySubs = state.submissions.filter(s => new Date(s.timestamp).toLocaleDateString('es-PY') === today);
+  document.getElementById('stat-aprobadas').textContent = todaySubs.filter(s => s.status === 'aprobado').length;
+  document.getElementById('stat-pendientes').textContent = todaySubs.filter(s => s.status === 'pendiente').length;
+  document.getElementById('stat-rechazadas').textContent = todaySubs.filter(s => s.status === 'rechazado').length;
+}
+
+function renderPendientes() {
+  const list = document.getElementById('pendientes-list');
+  const pending = state.submissions.filter(s => s.status === 'pendiente').sort((a,b) => b.timestamp - a.timestamp);
+  if (pending.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div>No hay fotos pendientes</div>`;
+    return;
+  }
+  list.innerHTML = pending.map(s => {
+    const local = LOCALES.find(l => l.id === s.localId);
+    const user = getUserById(s.userId);
+    const present = SKUS.filter(sku => s.skus[sku.codigo] === 'present').map(x => x.nombre);
+    const absent = SKUS.filter(sku => s.skus[sku.codigo] === 'absent').map(x => x.nombre);
+    return `<div class="submission-card">
+      <div class="submission-header">
+        <div>
+          <div class="submission-local">${local ? local.nombre : '—'}</div>
+          <div class="submission-meta">${user ? user.nombre : '—'} · ${dateTimeStr(s.timestamp)}</div>
+        </div>
+        <span class="badge badge-orange">Pendiente</span>
+      </div>
+      <div class="submission-photo">
+        ${s.photoData ? `<img src="${s.photoData}" alt="foto">` : 'Sin foto'}
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom:8px">Presentes (${present.length})</div>
+        <div class="submission-skus">
+          ${present.map(n => `<span class="sku-tag present">✓ ${n}</span>`).join('')}
+          ${present.length === 0 ? '<span style="font-size:12px;color:var(--muted)">Ninguno</span>' : ''}
+        </div>
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom:8px">Quiebres (${absent.length})</div>
+        <div class="submission-skus">
+          ${absent.map(n => `<span class="sku-tag absent">✗ ${n}</span>`).join('')}
+          ${absent.length === 0 ? '<span style="font-size:12px;color:var(--muted)">Ninguno</span>' : ''}
+        </div>
+      </div>
+      <div class="submission-actions">
+        <button class="btn btn-primary" onclick="approveSubmission(${s.id})">✓ Aprobar +1pt</button>
+        <button class="btn btn-danger" onclick="rejectSubmission(${s.id})">✗ Rechazar -1pt</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function approveSubmission(id) {
+  const sub = state.submissions.find(s => s.id === id);
+  if (!sub) return;
+  sub.status = 'aprobado';
+  const user = getUserById(sub.userId);
+  if (user) user.puntos = Math.max(0, user.puntos + 1);
+  toast('Foto aprobada · +1 punto al usuario', 'success');
+  refreshAdmin();
+}
+
+function rejectSubmission(id) {
+  const sub = state.submissions.find(s => s.id === id);
+  if (!sub) return;
+  sub.status = 'rechazado';
+  const user = getUserById(sub.userId);
+  if (user) user.puntos = Math.max(0, user.puntos - 1);
+  toast('Foto rechazada · -1 punto al usuario', 'error');
+  refreshAdmin();
+}
+
+function refreshAdmin() {
+  renderAdminStats();
+  renderPendientes();
+  renderQuiebres();
+  renderCobertura();
+  renderRanking();
+  if (state.currentUser) updatePointsBanner();
+}
+
+function renderQuiebres() {
+  const list = document.getElementById('quiebres-list');
+  const approved = state.submissions.filter(s => s.status === 'aprobado');
+  const quiebreCount = {};
+  approved.forEach(s => {
+    SKUS.forEach(sku => {
+      if (s.skus[sku.codigo] === 'absent') {
+        quiebreCount[sku.nombre] = (quiebreCount[sku.nombre] || 0) + 1;
+      }
+    });
+  });
+  const sorted = Object.entries(quiebreCount).sort((a,b) => b[1]-a[1]);
+  if (sorted.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div>Sin quiebres reportados</div>`;
+    return;
+  }
+  list.innerHTML = sorted.map(([nombre, count]) => `
+    <div class="quiebre-item">
+      <div class="quiebre-sku">${nombre}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="quiebre-count">${count}</div>
+        <div style="font-size:11px;color:var(--muted)">locales</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderCobertura() {
+  const list = document.getElementById('cobertura-list');
+  const today = todayStr();
+  list.innerHTML = LOCALES.map(local => {
+    const fotos = state.submissions.filter(s =>
+      s.localId === local.id &&
+      new Date(s.timestamp).toLocaleDateString('es-PY') === today &&
+      s.status !== 'rechazado'
+    ).length;
+    const cls = fotos >= 2 ? 'badge-green' : fotos === 1 ? 'badge-orange' : 'badge-gray';
+    return `<div class="cobertura-item">
+      <div>
+        <div class="cobertura-name">${local.nombre}</div>
+        <div class="cobertura-chain">${local.cadena} · ${local.cluster}</div>
+      </div>
+      <span class="badge ${cls}">${fotos}/2 fotos</span>
+    </div>`;
+  }).join('');
+}
+
+function renderRanking() {
+  const list = document.getElementById('ranking-list');
+  if (state.users.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🏆</div>Sin usuarios registrados aún</div>`;
+    return;
+  }
+  const sorted = [...state.users].sort((a,b) => b.puntos - a.puntos);
+  const posClass = (i) => i===0 ? 'gold' : i===1 ? 'silver' : i===2 ? 'bronze' : '';
+  const posSymbol = (i) => i===0 ? '🥇' : i===1 ? '🥈' : i===2 ? '🥉' : `${i+1}`;
+  list.innerHTML = sorted.map((u, i) => `
+    <div class="ranking-item">
+      <div class="ranking-pos ${posClass(i)}">${posSymbol(i)}</div>
+      <div>
+        <div class="ranking-name">${u.nombre}</div>
+        <div style="font-size:11px;color:var(--muted)">${u.tel}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="ranking-pts">${u.puntos} pts</div>
+        <div style="font-size:11px;color:var(--accent2)">${(u.puntos*500).toLocaleString('es-PY')} Gs</div>
+      </div>
+    </div>`).join('');
+}
+
+// Cerrar modales tocando el overlay
+document.getElementById('modal-historial').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('active');
+});
+
+// Demo: cargar datos de muestra para el admin
+function loadDemoData() {
+  // Usuario demo
+  const demoUser = { id: 1001, nombre: 'María González', tel: '0981123456', pass: 'demo123', puntos: 3 };
+  const demoUser2 = { id: 1002, nombre: 'Carlos Ruiz', tel: '0971654321', pass: 'demo123', puntos: 1 };
+  state.users = [demoUser, demoUser2];
+
+  // Submission demo pendiente
+  const now = Date.now();
+  state.submissions = [
+    {
+      id: 2001, userId: 1001, localId: 7, // S6 Villa Morra
+      photoData: null,
+      skus: { '7840192000074': 'present', '7840192000081': 'present', '7840192001446': 'absent', '7840192000982': 'absent', '7840192000385': 'present' },
+      timestamp: now - 1000*60*30,
+      status: 'pendiente', geoOk: true,
+    },
+    {
+      id: 2002, userId: 1002, localId: 78, // Lambare S6
+      photoData: null,
+      skus: { '7840192000074': 'present', '7840192000579': 'absent', '7840192000586': 'absent' },
+      timestamp: now - 1000*60*90,
+      status: 'aprobado', geoOk: true,
+    },
+  ];
+  demoUser.puntos = 3;
+}
+
+loadDemoData();
+</script>
+</body>
+</html>
